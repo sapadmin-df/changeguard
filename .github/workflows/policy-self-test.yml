@@ -65,6 +65,12 @@ jobs:
       - name: Normalize / telemetry unit tests (네트워크 없음)
         run: python3 skills/pre-merge-review/examples/test_normalize_telemetry.py
 
+      - name: LLM scaling unit tests — 사전 분류·예산·map/reduce·키 순환 (네트워크 없음)
+        run: python3 skills/pre-merge-review/examples/test_llm_scaling.py
+
+      - name: llm-adapter end-to-end — 로컬 가짜 Messages API (127.0.0.1)
+        run: python3 skills/pre-merge-review/examples/test_adapter_e2e.py
+
       - name: ci-caller end-to-end (비 UTF-8 diff · 정규화 레코드 · 런타임)
         env:
           POLICY_PATH: ${{ github.workspace }}

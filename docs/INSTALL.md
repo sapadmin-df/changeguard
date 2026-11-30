@@ -94,6 +94,26 @@ issue로 연결해, 판정 피드백과 사후 분석을 함께 한다. 켜지 �
   로 동의하면 `full`. 대상이 공개 repo면 동의해도 high/critical 상세는 싣지 않는다.
 - 설정·피드백 방법·집계 질의: [FEEDBACK-LOOP.md](FEEDBACK-LOOP.md)
 
+## (선택) 큰 변경·키 순환·미분석 판정 (v0.20+)
+
+```yaml
+    with:
+      # coverage_gap: review        # 기본 — LLM이 다 보지 못한 범위가 있으면 '수동 검사 필요'로 차단
+      # coverage_gap: advisory      # merge를 강제할 수 없는 repo(무료 org private 등) — 경고·사후 통보만
+      # llm_map_budget_tokens: "2000000"   # 큰 변경에서 Haiku 입력 상한/실행 (비우면 기본, ≈ $0.20)
+      # llm_worker_model: claude-haiku-5-5
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ANTHROPIC_API_KEYS_FALLBACK: ${{ secrets.ANTHROPIC_API_KEYS_FALLBACK }}   # 보조 키 (줄바꿈 구분)
+```
+
+- 보조 키 등록: `gh secret set ANTHROPIC_API_KEYS_FALLBACK --repo <owner/repo>` 후 키를 한 줄에 하나씩 입력.
+  주 키가 만료(401)·권한(403)·과금(402·크레딧 소진)·한도(429 지속)로 실패할 때만 다음 키로 넘어간다.
+  PR 코멘트에 `⚠ API 키 교체 n회`가 보이면 만료·한도를 확인한다.
+- 비용은 입력 크기와 무관하게 예산에서 멈춘다. 예산을 넘는 부분은 PR 코멘트의 `미분석 파일` 펼침과
+  artifact `review-record.json`(`llm.coverage`)에서 볼 수 있다.
+- 적용 전 효과 확인: `python3 scripts/cg-simulate.py --repo <repo> --range <base>..<head>` (오프라인).
+
 ## 첫 push 후 확인
 
 bootstrap이 만든 PR을 review·merge하면, 그 이후의 push/PR마다 게이트가 자동

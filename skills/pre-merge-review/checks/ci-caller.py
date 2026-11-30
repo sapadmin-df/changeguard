@@ -517,8 +517,9 @@ def build_slack_message(result, kind):
     policy_ver_link = _link_policy_version(policy_repo, policy_sha, policy_version)
     run_link = _link_run(repo, run_id)
 
-    emoji_by_kind = {"INFO": "ℹ️", "REVIEW": "⚠️", "ALERT": "🚨"}
-    color_by_kind = {"INFO": "#36a64f", "REVIEW": "#daa520", "ALERT": "#cc0000"}
+    emoji_by_kind = {"INFO": "ℹ️", "REVIEW": "⚠️", "ALERT": "🚨", "MANUAL": "🔍"}
+    color_by_kind = {"INFO": "#36a64f", "REVIEW": "#daa520", "ALERT": "#cc0000", "MANUAL": "#e07b00"}
+    label_by_kind = {"MANUAL": "수동 검사 필요"}   # v0.20 (Gap 10): 하자 차단과 구분
 
     top_findings = sorted(
         findings,
@@ -557,9 +558,21 @@ def build_slack_message(result, kind):
 
     # ---- TL;DR ----
     text_lines = [
-        f"{emoji_by_kind[kind]} *{kind}* — {repo_link} @ {sha_link}",
+        f"{emoji_by_kind[kind]} *{label_by_kind.get(kind, kind)}* — {repo_link} @ {sha_link}",
         f"Verdict: `{verdict}` · Policy: {policy_ver_link} ({policy_sha_link}){intent_badge}",
     ]
+    run = result.get("llm_run") or {}
+    cov = run.get("coverage") or {}
+    if run.get("mode") == "map_reduce" or cov.get("gap_files"):
+        tri = (run.get("triage") or {}).get("by_depth") or {}
+        line = (f"LLM 검토 범위: {run.get('mode')} · 대상 {tri.get('full', '?')}파일 중 "
+                f"{round((cov.get('ratio') or 0) * 100)}% 분석")
+        if cov.get("gap_files"):
+            line += f" · *미분석 {cov['gap_files']}파일* (목록: artifact review-record.json)"
+        text_lines.append(line)
+    rot = (run.get("keys") or {}).get("rotations") or []
+    if rot:
+        text_lines.append(f"⚠ API 키 교체 {len(rot)}회 — 만료·한도 확인 필요")
 
     # ---- 자동 검증 (POLICY_REPO_SHA bump일 때만) ----
     bump = result.get("policy_bump_verification")
@@ -833,7 +846,8 @@ def main():
 
     if slack_enabled:
         if verdict == "block":
-            post_slack(webhook, build_slack_message(result, "ALERT"))
+            post_slack(webhook, build_slack_message(
+                result, "MANUAL" if result.get("review_kind") == "manual_review" else "ALERT"))
         elif verdict == "advisory":
             has_high = any(f.get("severity") in {"critical", "high"} for f in result["findings"])
             kind = "REVIEW" if has_high else "INFO"
