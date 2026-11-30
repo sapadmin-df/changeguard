@@ -237,6 +237,7 @@ def minimal(record):
             f.pop(k, None)
     for k in ("rationale", "reviewer_focus"):
         (r.get("llm") or {}).pop(k, None)
+    ((r.get("llm") or {}).get("coverage") or {}).pop("gap_sample", None)   # v0.20: 미분석 경로 목록
     return r
 
 

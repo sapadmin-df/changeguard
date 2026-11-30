@@ -184,6 +184,7 @@ jobs:
       # telemetry_share_private: false           # private repo 소유자가 full 공유에 동의할 때만 true
     secrets:
       ANTHROPIC_API_KEY: \${{ secrets.ANTHROPIC_API_KEY }}
+      # ANTHROPIC_API_KEYS_FALLBACK: \${{ secrets.ANTHROPIC_API_KEYS_FALLBACK }}  # 보조 키 (v0.20+, 선택)
       SLACK_WEBHOOK_URL: \${{ secrets.SLACK_WEBHOOK_URL }}
       # CHANGEGUARD_TELEMETRY_TOKEN: \${{ secrets.CHANGEGUARD_TELEMETRY_TOKEN }}  # telemetry 사용 시
 EOF

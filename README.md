@@ -170,6 +170,14 @@ SSH and GPG keys — Authentication Key와는 별도 항목). GitHub의 SSH 공�
   **v0.19.1 (보안 수정):** 정책 SHA 자동 검증이 diff의 첫 SHA만 확인하던 결함 수정 — 워크플로우마다
   다른 SHA로 bump하면 나머지가 검증 없이 "🟢 신뢰 가능"으로 표시됐다. 이제 새 SHA를 모두 검증하고,
   둘 이상이면 `🟠 정책 SHA 불일치`(`overall: mismatch`, SHA별 `targets`)로 표시.
+  **v0.20.0 (대형 변경·키 순환·차단 성격):** LLM 앞단 **정적 사전 판단**(`triage.py`) — 파일을 성격
+  (workflow·에이전트 지시·설정·코드·테스트·skill 부속·문서·기록·생성물)과 참조 관계로 나눠 full /
+  scan(휴리스틱만) / skip 을 정하고 사유를 남긴다. 큰 변경은 위험 순위대로 **예산 상한** 안에서 Haiku 작업자가
+  조각별 체크리스트(C1–C10)를 병렬 수행하고 Sonnet이 종합(`llm_plan.py`·`llm_review.py`). 앞에서 자르는
+  절단(60만 자)은 없앴고, 다 보지 못한 범위는 `llm.coverage_gap` — 입력 `coverage_gap: review|advisory`.
+  `block` 은 `review_kind`로 **🚨 하자**와 **🔍 수동 검사 필요**(CI 로직 변경·미분석 범위)를 구분 표시.
+  보조 키 secret `ANTHROPIC_API_KEYS_FALLBACK` — 주 키가 만료·과금·한도로 실패하면 다음 키.
+  오프라인 시뮬레이션: `python3 scripts/cg-simulate.py --repo <repo> --range A..B` (API 호출 없음).
 - **사람 피드백** — telemetry issue 라벨 `fb:*`, 댓글 `/cg fp <finding_id>`. PR 코멘트에
   finding의 `rule · id`, 실제 사용 모델(고정 기본값이 아니면 ⚠)을 표시.
 
