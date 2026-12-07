@@ -256,10 +256,18 @@ def normalize(result, run=None, level="full"):
         signals.append(f"llm_{llm_run['state']}")
     if any(x["source"] == "self-lint" for x in findings):
         signals.append("self_lint")
+    # v0.20: LLM이 검토 대상을 다 보지 못함 / 하자가 아닌 수동 검사 차단
+    if (llm_run.get("coverage") or {}).get("gap_files"):
+        signals.append("coverage_gap")
+    if result.get("review_kind") == "manual_review":
+        signals.append("manual_review")
 
     llm = {k: llm_run.get(k) for k in ("state", "failure_class", "requested_model", "model",
                                          "model_source", "fallback", "refusal_category",
-                                         "usage", "latency_ms", "diff_truncated")
+                                         "usage", "latency_ms", "diff_truncated",
+                                         # v0.20: 사전 분류·예산·조각·키 순환 (사후 비용·커버리지 분석)
+                                         "mode", "triage", "coverage", "chunks", "worker_model",
+                                         "worker_usage", "estimate_usd", "keys", "heuristics")
            if llm_run.get(k) is not None}
     if intent:
         llm["intent"] = intent
@@ -278,6 +286,7 @@ def normalize(result, run=None, level="full"):
         "policy": {"version": result.get("policy_version"), "sha": result.get("policy_sha")},
         "run": run or {},
         "verdict": verdict,
+        "review_kind": result.get("review_kind"),
         "verdict_driver": driver,
         "severity_max": {"deterministic": RANK_SEV.get(det_max), "llm": RANK_SEV.get(llm_threat_max)},
         "disagreement": disagreement,
