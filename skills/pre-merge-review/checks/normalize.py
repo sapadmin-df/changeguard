@@ -134,8 +134,17 @@ def _legacy_failure_class(text):
     return "other"
 
 
-def finding_id(rule, path, line):
-    return hashlib.sha1(f"{rule}|{path}|{line or ''}".encode("utf-8")).hexdigest()[:12]
+def location_anchor(loc):
+    """'path:secrets' 처럼 줄 번호 대신 붙은 이름 → 'secrets'. 없으면 ''.
+    v0.20.1: 이 꼬리를 버려 서로 다른 LLM finding이 같은 id를 받던 결함 (실측: oh-my-bas #102)."""
+    m = re.match(r'^[^\s:(]+:([A-Za-z_][\w.\-]*)', (loc or "").strip())
+    return m.group(1) if m else ""
+
+
+def finding_id(rule, path, line, anchor=""):
+    # anchor 가 없으면 v0.18 공식 그대로 — 기존 id 이력이 유지된다
+    key = f"{rule}|{path}|{line or ''}" + (f"|{anchor}" if anchor else "")
+    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
 
 
 def _legacy_llm_run(result):
@@ -191,11 +200,17 @@ def run_context(env=None):
 def normalize(result, run=None, level="full"):
     """결과 JSON → 정규화 레코드. level: full | minimal"""
     findings = []
+    seen_ids = {}
     for f in result.get("findings", []):
         rule = infer_rule(f)
         path, line = split_location(f.get("location"))
+        fid = finding_id(rule, path, line, location_anchor(f.get("location")))
+        # 한 실행 안에서 같은 위치·규칙의 finding 이 여럿이면 순번으로 구분 — /cg 피드백이 하나를 가리키게
+        seen_ids[fid] = seen_ids.get(fid, 0) + 1
+        if seen_ids[fid] > 1:
+            fid = f"{fid}-{seen_ids[fid]}"
         item = {
-            "id": finding_id(rule, path, line),
+            "id": fid,
             "rule": rule,
             "source": f.get("source"),
             "severity": f.get("severity"),

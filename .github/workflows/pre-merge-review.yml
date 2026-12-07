@@ -508,10 +508,8 @@ jobs:
               isManual ? `> 하자 발견이 아니라, 게이트가 자동으로 판단할 수 없는 변경입니다 (CI 로직 변경 또는 LLM 미분석 범위). 아래 항목을 사람이 확인하세요.` : null,
               ``,
               `Policy: ${linkPolicyVer} (${linkPolicySha})  ·  ${linkRun}`,
-              modelLine,
-              coverageLine,
-              keyLine,
-              coverageDetail,
+              // 값이 없는 표시 줄은 빼서 빈 줄이 남지 않게 (실측: v0.20.0 #102 코멘트의 빈 줄 4개)
+              ...[modelLine, coverageLine, keyLine, coverageDetail].filter(Boolean),
               bumpSection,
               llmSection,
               actionSection,

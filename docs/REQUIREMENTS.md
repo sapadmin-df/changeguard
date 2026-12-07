@@ -273,7 +273,7 @@ AI 에이전트 지시문 주입 같은 위험을 **로컬과 CI에서 같은 �
 | A.3 | `llm-adapter.py`의 `llm_run.state` / `classify_llm_failure` / `llm.diff_truncated`. 미가용 시 advisory | verified |
 | A.4 | 재사용 워크플로우 `@<SHA>` + `policy_sha` 일치 검사, `policy-bump-verify.py`(v0.19.1: diff의 새 SHA **전부** 검증, 둘 이상이면 `mismatch`), `verify-workflow-pins.sh` | verified (v0.19.1 단위; 이전엔 첫 SHA만 검증 — oh-my-bas #96에서 미검증 SHA가 '신뢰 가능'으로 표시된 결함 실측) |
 | A.5 | 기본 `claude-sonnet-5-5` 고정, `vars.LLM_MODEL` 덮어쓰기, `model_select.py` + `policy-self-test.yml` model-watch job(issue 생성), PR comment의 모델/fallback 표시 | verified |
-| A.6 | `normalize.py` 스키마 `changeguard.review/v1`, 규칙 ID, `id = sha1(rule\|path\|line)[:12]`, 소급 변환 | verified |
+| A.6 | `normalize.py` 스키마 `changeguard.review/v1`, 규칙 ID, `id = sha1(rule\|path\|line)[:12]`, 소급 변환 | verified · v0.20.1: 위치의 이름 꼬리(`path:secrets`)도 id에 포함, 한 실행 안 중복은 `-2` 순번 (실측: oh-my-bas #102 두 finding 같은 id) |
 | A.7 | `fb:*` 라벨, `/cg fp <id>` 댓글, `scripts/cg-insights.py` 후보 규칙, `--policy-version` 비교 | verified (실사용 피드백 0건) |
 | A.8 | `timings`(deprecation/bump_verify/deterministic/adapter/llm/total ms), `diff.bytes`, 크기 버킷, 토큰 단가표 | verified |
 | A.9 | `telemetry.py`: `CG_TELEMETRY` 기본 off, signal 있을 때만 전송, `cg-key` 중복 제거, 항상 exit 0 | verified (실전송 0건) |
