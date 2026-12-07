@@ -88,6 +88,30 @@ class Normalize(unittest.TestCase):
         self.assertEqual(ctx["run_url"], "https://github.com/o/r/actions/runs/42")
 
 
+class FindingIds(unittest.TestCase):
+    """v0.20.1: 줄 번호 대신 이름이 붙은 위치(path:secrets)의 finding 이 같은 id 를 받던 결함 (oh-my-bas #102)."""
+
+    def norm(self, locs):
+        res = {"verdict": "advisory", "findings": [
+            {"severity": "low", "category": "workflow", "source": "llm", "rule": "llm.workflow",
+             "location": loc, "description": f"d{i}"} for i, loc in enumerate(locs)]}
+        return [f["id"] for f in nz.normalize(res)["findings"]]
+
+    def test_named_anchors_get_distinct_ids(self):
+        a, b = self.norm([".github/workflows/x.yml:coverage_gap", ".github/workflows/x.yml:secrets"])
+        self.assertNotEqual(a, b)
+
+    def test_plain_and_numeric_locations_keep_v018_ids(self):
+        import hashlib
+        old = lambda key: hashlib.sha1(key.encode()).hexdigest()[:12]   # noqa: E731
+        ids = self.norm(["src/a.py", "src/a.py:12"])
+        self.assertEqual(ids, [old("llm.workflow|src/a.py|"), old("llm.workflow|src/a.py|12")])
+
+    def test_same_location_twice_is_numbered(self):
+        ids = self.norm(["src/a.py:3", "src/a.py:3"])
+        self.assertEqual(ids[1], ids[0] + "-2")
+
+
 class Telemetry(unittest.TestCase):
     def setUp(self):
         self.rec = nz.normalize(result("block", [DET_PIPE], assessment={"intent": "intentional",

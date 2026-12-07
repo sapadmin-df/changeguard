@@ -178,6 +178,8 @@ SSH and GPG keys — Authentication Key와는 별도 항목). GitHub의 SSH 공�
   `block` 은 `review_kind`로 **🚨 하자**와 **🔍 수동 검사 필요**(CI 로직 변경·미분석 범위)를 구분 표시.
   보조 키 secret `ANTHROPIC_API_KEYS_FALLBACK` — 주 키가 만료·과금·한도로 실패하면 다음 키.
   오프라인 시뮬레이션: `python3 scripts/cg-simulate.py --repo <repo> --range A..B` (API 호출 없음).
+  **v0.20.1:** 실운영 첫 실행(oh-my-bas #102)에서 찾은 두 결함 수정 — PR 코멘트 빈 줄, 줄 번호 대신
+  이름이 붙은 위치의 finding 들이 같은 id를 받아 `/cg` 피드백이 모호하던 문제.
 - **사람 피드백** — telemetry issue 라벨 `fb:*`, 댓글 `/cg fp <finding_id>`. PR 코멘트에
   finding의 `rule · id`, 실제 사용 모델(고정 기본값이 아니면 ⚠)을 표시.
 
